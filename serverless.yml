@@ -22,7 +22,7 @@ provider:
 
 functions:
   readSqsToEmail:
-    handler: handler.readSqsToEmail
+    handler: src/handler.readSqsToEmail
     events:
       - sqs: ${env:QUEUE_ARN}
     environment:
