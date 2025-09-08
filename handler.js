@@ -1,44 +1,36 @@
 const { SESClient, SendEmailCommand } = require("@aws-sdk/client-ses");
 
-// Cliente SES configurado con la región de tu .env
 const ses = new SESClient({ region: process.env.REGION });
 
-module.exports.readSqsToEmail = async (event) => {
-  try {
-    // event.Records contiene los mensajes que vienen de la cola
-    console.log("Event: ", JSON.stringify(event, null, 2));
-    for (const record of event.Records) {
-      const body = JSON.parse(record.body);
+exports.readSqsToEmail = async (event) => {
+  console.log("Event: ", JSON.stringify(event, null, 2));
+  
+  for (const record of event.Records) {
+    const body = JSON.parse(record.body);
 
+    try {
       const params = {
+        Source: "luis_plata_11-4@hotmail.com", // debe estar verificado en SES
         Destination: {
-          ToAddresses: [body.to], // destinatario
+          ToAddresses: [body.to], // destinatario del mensaje
         },
         Message: {
+          Subject: { Data: body.subject },
           Body: {
-            Text: {
-              Data: body.message, // cuerpo en texto plano
-            },
-          },
-          Subject: {
-            Data: body.subject, // asunto
+            Text: { Data: body.body },
           },
         },
-        Source: "luis_plata_11-4@hotmail.com", // correo verificado en SES
       };
 
-      const command = new SendEmailCommand(params);
-      await ses.send(command);
-
-      console.log(`Correo enviado a ${body.to}`);
+      const result = await ses.send(new SendEmailCommand(params));
+      console.log("Correo enviado:", result.MessageId);
+    } catch (err) {
+      console.error("Error enviando correo:", err);
     }
-
-    return {
-      statusCode: 200,
-      body: JSON.stringify({ message: "Correos enviados correctamente" }),
-    };
-  } catch (error) {
-    console.error("Error enviando correo:", error);
-    throw error;
   }
+
+  return {
+    statusCode: 200,
+    body: JSON.stringify({ message: "Mensajes procesados correctamente" }),
+  };
 };
